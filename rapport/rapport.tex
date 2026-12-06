@@ -1,0 +1,411 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{rapport-ash}   % style commun des rapports (noir et blanc, couleur dans les figures)
+\usepackage{pgfplotstable}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\titrerapport{Où le carburant est-il le moins cher en France ?}
+             {Une lecture descriptive des prix affichés dans 9\,261 stations-service}
+             {}
+
+\begin{cle}
+\textbf{En bref.} Le 1\textsuperscript{er} décembre 2026, le litre de gazole coûte en moyenne
+$2{,}052$~€ en France métropolitaine, et le sans-plomb E10 $1{,}914$~€. Le gazole est le moins cher
+dans le \textbf{Finistère} ($1{,}992$~€) et plus largement en \textbf{Bretagne} ; il est le plus cher
+à \textbf{Paris} ($2{,}226$~€) et en \textbf{Corse}. L'écart entre ces deux extrêmes vaut
+\textbf{23 centimes par litre, soit 11,70~€ sur un plein de 50 litres}. Le type de station pèse
+autant que la géographie : à département égal, une grande surface est \textbf{3,5 centimes moins chère}
+que la moyenne locale, une station d'autoroute \textbf{14 centimes plus chère}.
+\end{cle}
+
+%=============================================================
+\section{Problématique}
+
+Faire le plein est l'une des rares dépenses dont le prix s'affiche en grand, au bord de la route,
+et change d'une station à l'autre. Chacun a l'intuition qu'il paie plus cher sur l'autoroute ou en
+ville qu'au supermarché de sa commune, et que certaines régions sont mieux loties que d'autres.
+Mais de combien, exactement ? Et l'écart tient-il au lieu, ou au type de station ?
+
+Depuis 2007, chaque station-service française a l'obligation de déclarer ses prix à l'État, qui
+les publie en données ouvertes, gratuitement et sans inscription. On dispose donc, pour un jour
+donné, du prix affiché par presque toutes les stations du pays, avec leurs coordonnées. C'est une
+occasion rare de répondre à une question de la vie courante avec des données exhaustives plutôt
+qu'avec un échantillon.
+
+\begin{cle}
+\textbf{Question.} Où le carburant est-il le moins cher en France, en moyenne ? On compare les
+départements, les régions et quatre familles de stations (grande surface, réseau pétrolier,
+indépendante, autoroute), et on chiffre les écarts en euros sur un plein.
+\end{cle}
+
+Le parti pris de ce travail est \emph{descriptif} : il ne cherche pas à expliquer les prix par un
+modèle économique, mais à les mesurer proprement, à les classer et à les montrer sur une carte
+interactive. Une moyenne bien calculée et bien présentée répond déjà à la question posée.
+
+%=============================================================
+\section{Définitions des termes}
+
+\begin{defi}{Station-service et flux des prix}
+Un point de vente de carburant, identifié par un numéro officiel à huit chiffres. Le \emph{flux}
+est le fichier publié par le ministère de l'Économie (site prix-carburants.gouv.fr, repris sur
+data.gouv.fr) : pour chaque station, son adresse, sa latitude, sa longitude et le dernier prix
+déclaré pour chacun des carburants qu'elle vend. Une version \emph{quotidienne} en fige l'état
+chaque jour.
+\end{defi}
+
+\begin{defi}{Gazole, E10, SP95, SP98, E85, GPLc}
+Les six carburants du flux. Le \emph{gazole} alimente les moteurs diesel. Le \emph{SP95-E10}
+(noté E10) est le sans-plomb le plus vendu, avec jusqu'à 10\,\% d'éthanol ; le SP95 et le SP98
+sont les sans-plomb classiques. L'\emph{E85} (superéthanol, jusqu'à 85\,\% d'éthanol) et le
+\emph{GPLc} (gaz de pétrole liquéfié) sont bien moins chers au litre mais réservés à des véhicules
+adaptés. L'étude se concentre sur le gazole et l'E10, les deux carburants les plus distribués.
+\end{defi}
+
+\begin{defi}{Famille de stations}
+Un regroupement par enseigne et par emplacement. \emph{Grande surface} : station adossée à un
+supermarché (Leclerc, Intermarché, Carrefour, Système~U, Auchan\dots). \emph{Réseau pétrolier} :
+station d'une marque de compagnie pétrolière ou d'un grand réseau (TotalEnergies, Esso, BP, Shell,
+Avia\dots). \emph{Indépendante} : station sans enseigne ou d'une petite marque. \emph{Autoroute} :
+station située sur une aire d'autoroute, quelle que soit son enseigne.
+\end{defi}
+
+\begin{defi}{Moyenne, médiane et écart-type}
+La \emph{moyenne} est la somme des prix divisée par le nombre de stations. La \emph{médiane}
+est le prix qui partage les stations en deux moitiés égales ; elle est moins sensible à
+quelques prix extrêmes. L'\emph{écart-type} mesure la dispersion des prix autour de la moyenne.
+\end{defi}
+
+\begin{defi}{Centime par litre (c€/L) et coût d'un plein}
+Les écarts de prix sont petits au litre : on les exprime en centimes. Pour les rendre parlants,
+on les convertit en euros sur un plein de 50 litres, le réservoir d'une voiture compacte.
+\end{defi}
+
+%=============================================================
+\section{Méthodes}
+
+La chaîne de traitement tient en trois scripts Python courts (figure~\ref{fig:chaine}) :
+\texttt{telecharger.py} récupère les données et construit un tableau d'une ligne par station,
+\texttt{prix\_carburants.py} nettoie, classe et calcule les moyennes, \texttt{carte.py} produit la
+carte interactive.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=0.55cm, >=Stealth, every node/.append style={minimum height=1.45cm}]
+  \node[boite, text width=2.55cm] (a) {Flux quotidien\\officiel des prix\\{\footnotesize 9\,736 stations}};
+  \node[boite, text width=2.55cm, right=of a] (b) {Jointure avec\\les coordonnées\\et l'enseigne};
+  \node[boite, text width=2.55cm, right=of b] (c) {Nettoyage et\\classement en\\4 familles};
+  \node[boite, text width=2.55cm, right=of c] (d) {Moyennes par\\département,\\région, famille};
+  \draw[->, thick] (a) -- (b); \draw[->, thick] (b) -- (c); \draw[->, thick] (c) -- (d);
+  \node[boite, text width=2.9cm, below=0.9cm of b, fill=couleurA!12, draw=couleurA, minimum height=1cm]
+       (e) {Carte interactive\\HTML (Leaflet)};
+  \node[boite, text width=2.7cm, below=0.9cm of d, fill=couleurB!12, draw=couleurB, minimum height=1cm]
+       (f) {Tableaux, figures\\et rapport};
+  \coordinate (bus) at ($(d.south)+(0,-0.45)$);
+  \draw[thick] (d.south) -- (bus);
+  \draw[->, thick, couleurA] (bus) -| (e.north);
+  \draw[->, thick, couleurB] (bus -| f.north) -- (f.north);
+\end{tikzpicture}
+\caption{Chaîne de traitement, du fichier officiel à la carte et au rapport.}
+\label{fig:chaine}
+\end{figure}
+
+\textbf{Données.} On utilise l'instantané quotidien du 1\textsuperscript{er} décembre 2026 : un
+seul jour, pour comparer toutes les stations au même moment. Le serveur officiel n'étant pas
+joignable depuis l'environnement de calcul, on passe par deux miroirs publics qui republient le
+même flux sur GitHub : l'un fournit les prix des 30 derniers jours, l'autre les coordonnées, l'adresse
+et l'enseigne de chaque station. Les deux partagent l'identifiant officiel, ce qui rend la jointure
+exacte. Après jointure, \textbf{9\,261 stations} de métropole ont au moins un prix du jour.
+
+\textbf{Nettoyage.} Quelques prix sont manifestement des erreurs de saisie (un SP95 à $1{,}169$~€,
+un E85 à $2{,}25$~€). On écarte les prix hors d'une plage plausible : de $1{,}5$ à $3$~€ pour le gazole
+et les sans-plomb, de $0{,}5$ à $1{,}5$~€ pour l'E85, de $0{,}6$ à $1{,}6$~€ pour le GPLc. La règle
+retire 7 valeurs sur près de 32\,000.
+
+\textbf{Familles de stations.} Une station est classée \emph{autoroute} si son adresse mentionne une
+autoroute (« A7 », « autoroute », « aire de\dots ») ; sinon, son enseigne la range parmi les grandes
+surfaces, les réseaux pétroliers ou, à défaut, les indépendantes. On obtient 4\,884 grandes surfaces,
+3\,104 stations de réseau pétrolier, 857 indépendantes et 416 stations d'autoroute.
+
+\textbf{Agrégation.} Pour chaque carburant, on calcule la moyenne des stations par département, par
+région et par famille. Un département n'entre dans le classement que s'il compte au moins
+20 stations qui vendent ce carburant, pour qu'une poignée de stations atypiques ne fasse pas le
+classement à elle seule.
+
+\textbf{Carte.} La carte place chaque station à ses coordonnées, colorée selon son prix. Les
+couleurs suivent les \emph{septiles} nationaux : sept classes contenant chacune le même nombre de
+stations, du vert (le septième le moins cher) au rouge (le septième le plus cher). Un second calque
+colore les départements selon leur prix moyen. Le carburant et les familles affichées se
+choisissent dans un panneau ; le classement se recalcule à chaque choix.
+
+%=============================================================
+\section{Calculs}
+
+Notons $p_{i,c}$ le prix au litre du carburant $c$ affiché par la station $i$, et $S_{d,c}$
+l'ensemble des stations du département $d$ qui vendent $c$, au nombre de $n_{d,c}$.
+
+\textbf{Prix moyen d'un département.} C'est la moyenne arithmétique simple :
+\begin{equation}
+  \bar p_{d,c} \;=\; \frac{1}{n_{d,c}} \sum_{i \in S_{d,c}} p_{i,c}.
+\end{equation}
+Chaque station compte pour un, quel que soit son volume de ventes, que le flux ne donne pas.
+C'est donc le prix \emph{qu'on trouve} en moyenne dans le département, pas celui \emph{qu'on paie}
+en moyenne. Les moyennes par région et par famille se calculent de la même façon.
+
+\textbf{Écart sur un plein.} L'écart entre le département le plus cher et le moins cher, converti
+sur un plein de $V = 50$ litres :
+\begin{equation}
+  \Delta_{\text{plein}} \;=\; V \left( \max_d \bar p_{d,c} - \min_d \bar p_{d,c} \right)
+  \;=\; 50 \times (2{,}2263 - 1{,}9919) \;=\; 11{,}72~\text{€ pour le gazole.}
+\end{equation}
+
+\textbf{Écart d'une famille « à département égal ».} Comparer directement les moyennes des familles
+mélange deux effets : les grandes surfaces sont plus nombreuses dans l'Ouest, où tout est moins
+cher, et les stations de réseau dans les grandes villes, où tout est plus cher. Pour isoler le type
+de station, on compare chaque station à la moyenne de \emph{son propre} département, puis on fait la
+moyenne de ces écarts sur une famille $T$ :
+\begin{equation}
+  \delta_{T,c} \;=\; \frac{1}{|T|} \sum_{i \in T} \Big( p_{i,c} - \bar p_{d(i),c} \Big),
+\end{equation}
+où $d(i)$ est le département de la station $i$. Un $\delta$ négatif signifie que la famille est
+moins chère que ses voisines immédiates.
+
+\textbf{Lien entre grandes surfaces et prix.} Pour décrire, sans le modéliser, le lien entre la part
+$x_d$ de grandes surfaces dans un département et son prix moyen $y_d$, on calcule le coefficient
+de corrélation de Pearson sur les $D = 95$ départements classés :
+\begin{equation}
+  r \;=\; \frac{\sum_d (x_d - \bar x)(y_d - \bar y)}
+               {\sqrt{\sum_d (x_d - \bar x)^2}\,\sqrt{\sum_d (y_d - \bar y)^2}} \;=\; -0{,}80.
+\end{equation}
+Il vaut $-1$ si les points sont exactement alignés sur une droite descendante, $0$ en l'absence
+de lien linéaire.
+
+\textbf{Septiles de la carte.} Les bornes $q_1 < \dots < q_6$ des classes de couleur sont les prix
+sous lesquels se trouvent respectivement $1/7, 2/7, \dots, 6/7$ des stations. Pour le gazole :
+$q_1 = 1{,}96$~€, $q_3 = 2{,}00$~€ (presque la médiane, $2{,}019$~€) et $q_6 = 2{,}17$~€.
+
+%=============================================================
+\section{Résultats}
+
+\subsection{La géographie : l'Ouest moins cher, Paris et la Corse plus chers}
+
+La figure~\ref{fig:carte} montre le prix moyen par département. Pour le gazole comme pour l'E10, la
+Bretagne et les Pays de la Loire forment le bloc le moins cher du pays. À l'opposé, Paris, les
+Hauts-de-Seine et la Corse sont nettement au-dessus du reste. Pour l'E10, le centre et l'est
+(Yonne, Doubs, Haut-Rhin, Loir-et-Cher) sont aussi plus chers que la moyenne. La Corse n'apparaît
+pas sur la carte de l'E10 : ce carburant n'y est pas distribué.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../figures/carte_departements.pdf}
+\caption{Prix moyen par département le 1\textsuperscript{er} décembre 2026. Vert : moins cher,
+rouge : plus cher. Échelles propres à chaque carburant.}
+\label{fig:carte}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Les cinq départements les moins chers et les plus chers (au moins 20 stations).}
+\label{tab:classement}
+\small
+\begin{tabular}{@{}llr@{\qquad}llr@{}}
+\toprule
+\multicolumn{3}{c}{\textbf{Gazole}} & \multicolumn{3}{c}{\textbf{E10}} \\
+\cmidrule(r){1-3}\cmidrule(l){4-6}
+ & Département & €/L & & Département & €/L \\
+\midrule
+1 & Finistère (29) & 1,992 & 1 & Finistère (29) & 1,860 \\
+2 & Loire-Atlantique (44) & 1,996 & 2 & Loire-Atlantique (44) & 1,871 \\
+3 & Côtes-d'Armor (22) & 2,002 & 3 & Morbihan (56) & 1,876 \\
+4 & Eure (27) & 2,003 & 4 & Ille-et-Vilaine (35) & 1,876 \\
+5 & Ille-et-Vilaine (35) & 2,007 & 5 & Vendée (85) & 1,878 \\
+\midrule
+91 & Savoie (73) & 2,111 & 89 & Doubs (25) & 1,955 \\
+92 & Hauts-de-Seine (92) & 2,123 & 90 & Loir-et-Cher (41) & 1,955 \\
+93 & Haute-Corse (2B) & 2,180 & 91 & Haut-Rhin (68) & 1,956 \\
+94 & Corse-du-Sud (2A) & 2,190 & 92 & Yonne (89) & 1,956 \\
+95 & Paris (75) & 2,226 & 93 & Paris (75) & 1,982 \\
+\midrule
+\multicolumn{2}{@{}l}{Écart extrême (plein de 50 L)} & \textbf{11,72 €} &
+\multicolumn{2}{l}{Écart extrême (plein de 50 L)} & \textbf{6,06 €} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le tableau~\ref{tab:classement} donne le classement exact. Le Finistère est en tête pour les deux
+carburants et Paris en queue pour les deux. Au niveau des régions (figure~\ref{fig:regions}), la
+Bretagne est la moins chère ($2{,}006$~€ le gazole, $1{,}873$~€ l'E10). Hors Corse, les douze
+régions tiennent dans une fourchette de 6 centimes : la géographie compte, mais surtout aux extrémités.
+
+\pgfplotstableread[col sep=tab]{donnees/regions.dat}\regions
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xbar=0pt, width=0.74\linewidth, height=7.4cm, bar width=5pt,
+  xmin=1.8, xmax=2.22, xlabel={Prix moyen (€ par litre)},
+  ytick=data, yticklabels from table={\regions}{region},
+  y tick label style={font=\footnotesize}, y dir=reverse, enlarge y limits=0.05,
+  xticklabel style={/pgf/number format/.cd, fixed, precision=2, use comma},
+  legend style={at={(0.98,0.03)}, anchor=south east}, grid=major]
+\addplot[fill=couleurA, draw=couleurA] table[y=i, x=Gazole_mean] {\regions};
+\addplot[fill=couleurB, draw=couleurB] table[y=i, x=E10_mean] {\regions};
+\legend{Gazole, E10}
+\end{axis}
+\end{tikzpicture}
+\caption{Prix moyen par région, classées du gazole le moins cher au plus cher.
+La Corse n'a pas d'E10.}
+\label{fig:regions}
+\end{figure}
+
+\subsection{Le type de station pèse autant que le lieu}
+
+La figure~\ref{fig:types} compare les quatre familles. Les grandes surfaces sont les moins chères
+($2{,}011$~€ le gazole), devant les réseaux pétroliers ($2{,}083$~€), les indépendantes ($2{,}108$~€)
+et l'autoroute ($2{,}194$~€). Entre une grande surface et une station d'autoroute, l'écart moyen
+atteint 18 centimes, soit 9,17~€ par plein de gazole : presque autant qu'entre le Finistère et
+Paris. Les grandes surfaces sont aussi les plus homogènes : l'écart-type de leurs prix est de
+6 centimes, contre 10 à 12 pour les autres familles.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.6cm},
+  height=5.6cm, grid=major]
+\nextgroupplot[width=0.44\linewidth, ybar, bar width=9pt, ymin=1.85, ymax=2.22,
+  symbolic x coords={GMS, Pétrolier, Indép., Autoroute}, xtick=data,
+  x tick label style={font=\footnotesize}, ylabel={€ par litre},
+  yticklabel style={/pgf/number format/.cd, fixed, precision=2, use comma},
+  legend style={at={(0.03,0.97)}, anchor=north west}, enlarge x limits=0.18,
+  title={\small Prix moyen par famille}]
+\addplot[fill=couleurA, draw=couleurA] coordinates {(GMS,2.0105) (Pétrolier,2.083) (Indép.,2.1082) (Autoroute,2.1938)};
+\addplot[fill=couleurB, draw=couleurB] coordinates {(GMS,1.8932) (Pétrolier,1.9195) (Indép.,1.9484) (Autoroute,2.0497)};
+\legend{Gazole, E10}
+\nextgroupplot[width=0.52\linewidth, xmin=1.88, xmax=2.5, ymin=0,
+  xlabel={Prix du gazole (€/L)}, ylabel={Part des stations},
+  xticklabel style={/pgf/number format/.cd, fixed, precision=1, use comma},
+  yticklabel style={/pgf/number format/.cd, fixed, precision=2, use comma},
+  legend style={font=\scriptsize, at={(0.97,0.97)}, anchor=north east},
+  title={\small Distribution du prix du gazole}]
+\addplot[const plot, couleurA, line width=1.1pt] table[x=x, y=y] {donnees/hist_gms.dat};
+\addplot[const plot, couleurE, line width=1.1pt, dashed] table[x=x, y=y] {donnees/hist_petrolier.dat};
+\addplot[const plot, couleurD, line width=1.1pt, densely dotted] table[x=x, y=y] {donnees/hist_independante.dat};
+\addplot[const plot, couleurB, line width=1.1pt, dashdotted] table[x=x, y=y] {donnees/hist_autoroute.dat};
+\legend{Grande surface, Réseau pétrolier, Indépendante, Autoroute}
+\end{groupplot}
+\end{tikzpicture}
+\caption{À gauche, prix moyen par famille de stations. À droite, répartition des prix du gazole
+par tranches de 2 centimes : les grandes surfaces sont serrées autour de 2~€, l'autoroute s'étale
+vers les prix élevés.}
+\label{fig:types}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Écart moyen à la moyenne du département de la station, en centimes par litre.}
+\label{tab:ecarts}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & Grande surface & Réseau pétrolier & Indépendante & Autoroute \\
+\midrule
+Gazole & $-3{,}5$ & $+2{,}5$ & $+4{,}6$ & $+14{,}1$ \\
+E10    & $-1{,}8$ & $+0{,}4$ & $+3{,}0$ & $+13{,}2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le tableau~\ref{tab:ecarts} corrige la comparaison de la géographie en confrontant chaque station à
+ses voisines du même département. Les écarts se resserrent, mais le classement reste le même :
+la grande surface fait gagner 3,5 centimes sur le gazole, l'autoroute en fait perdre 14.
+
+Les deux effets se rejoignent dans la figure~\ref{fig:gms}. Plus un département compte de grandes
+surfaces parmi ses stations, plus son prix moyen est bas ($r = -0{,}80$). Le Finistère en a 77\,\%,
+Paris 5\,\% et la Corse aucune dans nos données. Une bonne partie de la « géographie » des prix
+reflète donc la composition locale du parc de stations, ce qui ne prouve pas pour autant que
+celle-ci en soit la seule cause.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth, height=6cm, xlabel={Part de grandes surfaces dans le département},
+  ylabel={Prix moyen du gazole (€/L)}, xmin=-0.03, xmax=0.85, ymin=1.97, ymax=2.24,
+  xticklabel={\pgfmathparse{100*\tick}\pgfmathprintnumber[fixed,precision=0]{\pgfmathresult}\,\%},
+  yticklabel style={/pgf/number format/.cd, fixed, precision=2, use comma}]
+\addplot[nuage] table[x=part_gms, y=Gazole_mean] {donnees/gms_prix.dat};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.06,2.226) {Paris};
+\node[font=\scriptsize, anchor=west] at (axis cs:0.015,2.185) {Corse};
+\node[font=\scriptsize, anchor=south] at (axis cs:0.768,1.995) {Finistère};
+\end{axis}
+\end{tikzpicture}
+\caption{Chaque point est un département. Coefficient de corrélation $r = -0{,}80$.}
+\label{fig:gms}
+\end{figure}
+
+\subsection{Un instantané dans un mois de baisse}
+
+Le classement est une photographie d'un jour. La figure~\ref{fig:historique} replace ce jour dans les
+30 précédents : en novembre 2026, le prix moyen national a baissé de 21 centimes pour le gazole
+(de $2{,}26$ à $2{,}05$~€) et de 18 centimes pour l'E10. La baisse nationale d'un mois est du même
+ordre que l'écart entre les départements extrêmes : le \emph{moment} du plein compte autant que le
+\emph{lieu}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\linewidth, height=5.2cm, cycle list name=palette, ylabel={€ par litre},
+  xmin=0, xmax=28, xtick={0,7,14,21,28},
+  xticklabels={3 nov., 10 nov., 17 nov., 24 nov., 1\textsuperscript{er} déc.},
+  yticklabel style={/pgf/number format/.cd, fixed, precision=2, use comma},
+  legend style={at={(0.98,0.97)}, anchor=north east}]
+\addplot+[mark=none] table[x=jour, y=Gazole] {donnees/historique.dat};
+\addplot+[mark=none] table[x=jour, y=E10] {donnees/historique.dat};
+\legend{Gazole, E10}
+\end{axis}
+\end{tikzpicture}
+\caption{Prix moyen national quotidien sur les 30 jours précédant le relevé.}
+\label{fig:historique}
+\end{figure}
+
+%=============================================================
+\section{Conclusion et limites}
+
+\begin{cle}
+\textbf{Réponse.} Le carburant est le moins cher dans l'Ouest, et d'abord dans le Finistère
+($1{,}992$~€ le gazole, $1{,}860$~€ l'E10). Il est le plus cher à Paris et en Corse. L'écart extrême
+vaut 23 centimes par litre sur le gazole (11,70~€ par plein) et 12 centimes sur l'E10 (6~€). Où que
+l'on soit, le premier geste d'économie est de choisir une grande surface et d'éviter l'autoroute :
+18 centimes d'écart moyen entre les deux familles, 9~€ par plein.
+\end{cle}
+
+Ces chiffres sont solides au centime près, mais ils reposent sur des données qui ont leurs angles
+morts, qu'il faut garder en tête.
+
+\begin{itemize}
+  \item \textbf{Tous les carburants ne sont pas déclarés partout.} Le gazole est affiché par 99\,\% des
+    stations, l'E10 par 79\,\%, le SP98 par 80\,\%, mais l'E85 par 41\,\%, le SP95 par 29\,\% et le GPLc
+    par 16\,\%. Les moyennes de ces derniers portent sur des sous-ensembles particuliers de stations
+    et ne se comparent pas d'un carburant à l'autre. Seules 122 stations déclarent les six carburants.
+  \item \textbf{Un prix déclaré n'est pas un prix payé.} La moyenne compte chaque station pour une,
+    sans tenir compte des volumes vendus, que le flux ne publie pas. Les grandes surfaces, qui
+    vendent beaucoup, pèseraient davantage dans une moyenne pondérée, et le prix réellement payé
+    en moyenne est sans doute plus bas que nos chiffres.
+  \item \textbf{Un seul jour.} Les prix bougent tous les jours, et ce mois-ci de plus de 20 centimes.
+    Le classement des départements est stable sur quelques jours, mais les niveaux ne le sont pas.
+  \item \textbf{Familles reconstruites.} Le flux officiel ne donne ni l'enseigne ni, de façon fiable
+    dans nos miroirs, le statut d'autoroute. L'enseigne vient d'un miroir tiers et manque pour
+    667 stations, classées indépendantes faute de mieux. L'autoroute est repérée par l'adresse :
+    quelques aires de voies express ont pu y être rangées, quelques stations d'autoroute mal
+    adressées ont pu y échapper.
+  \item \textbf{Couverture.} Les départements d'outre-mer, dont les prix sont réglementés, ne figurent
+    pas dans les données utilisées. 372 stations ayant un prix le 1\textsuperscript{er} décembre n'ont pas
+    pu être géolocalisées (stations récentes absentes du miroir des coordonnées) et sont écartées,
+    soit 4\,\% du parc.
+  \item \textbf{Description n'est pas explication.} La corrélation de $-0{,}80$ entre part de grandes
+    surfaces et prix décrit une tendance ; elle n'isole ni le rôle de la concurrence, ni celui des coûts
+    de transport, des loyers ou de la fiscalité locale. C'est le travail d'un modèle, volontairement
+    laissé hors du champ de cette étude.
+\end{itemize}
+
+Prolongements naturels : rejouer l'analyse chaque jour pour suivre la stabilité du classement, et
+pondérer les moyennes par une estimation des volumes vendus.
+
+\end{document}

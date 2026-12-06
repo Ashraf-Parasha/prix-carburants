@@ -1,0 +1,6 @@
+donnees/brut_prix/
+donnees/brut_stations/
+__pycache__/
+rapport/*.aux
+rapport/*.log
+rapport/*.out

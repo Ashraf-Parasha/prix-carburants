@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1426">
+<title>Prix des carburants en France · carte interactive</title>
+<style>__LEAFLET_CSS__</style>
+<style>__CHARTE_CSS__</style>
+<script>__LEAFLET_JS__</script>
+<script>__CHARTE_JS__</script>
+</head>
+<body>
+<header class="bandeau">
+  <div class="titres">
+    <div class="surtitre">Prix à la pompe · France métropolitaine</div>
+    <h1>Où faire le plein au meilleur prix&nbsp;?</h1>
+    <p class="chapo">Prix affichés par <span id="nStations"></span> stations-service, relevé officiel du
+      <span id="date"></span>. Survolez la carte pour lire un prix, cliquez pour le détail d'une station ou d'un département.</p>
+  </div>
+  <div class="chiffres">
+    <div class="chiffre"><div class="val" id="moyNat"></div><div class="lib">prix moyen du litre, <span id="libCarb"></span></div></div>
+    <div class="chiffre"><div class="val" id="ecartPlein"></div><div class="lib">d'écart sur un plein de 50&nbsp;L entre départements extrêmes</div></div>
+  </div>
+</header>
+
+<main class="grille">
+  <aside class="colonne gauche" aria-label="Réglages et légende">
+    <div class="recherche">
+      <input id="champ" type="search" placeholder="Ville ou département…" autocomplete="off" aria-label="Rechercher">
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+
+    <details class="bloc" open>
+      <summary><span class="num">1</span><span class="t">Réglages</span><span class="resume" id="resumeReglages"></span></summary>
+      <div class="corps">
+        <h3>Carburant</h3>
+        <div class="pastilles" id="choixCarburant"></div>
+        <h3>Affichage</h3>
+        <div class="segments" id="choixVue">
+          <button data-v="stations" class="actif">Stations</button>
+          <button data-v="departements">Départements</button>
+        </div>
+        <h3>Familles de stations</h3>
+        <div class="cases" id="choixTypes"></div>
+      </div>
+    </details>
+
+    <details class="bloc" open>
+      <summary><span class="num">2</span><span class="t">Légende</span></summary>
+      <div class="corps">
+        <div class="legende" id="legende"></div>
+        <div class="note" id="noteLegende"></div>
+      </div>
+    </details>
+
+    <details class="bloc">
+      <summary><span class="num">3</span><span class="t">Comment lire la carte</span></summary>
+      <div class="corps lecture">
+        <p><b>Chaque point est une station.</b> Sa couleur situe son prix par rapport à toutes les stations
+          de France pour le carburant choisi&nbsp;: sarcelle pour les moins chères, gris autour de la médiane,
+          brique pour les plus chères.</p>
+        <p><b>La vue « Départements »</b> colore chaque département selon le prix moyen de ses stations affichées.
+          Décocher une famille de stations recalcule les moyennes et le classement.</p>
+        <p><b>Les écarts sont réels mais modestes&nbsp;:</b> quelques centimes par litre, soit une dizaine d'euros
+          sur un plein entre les départements extrêmes. Les grandes surfaces tirent les prix vers le bas,
+          les autoroutes vers le haut.</p>
+      </div>
+    </details>
+  </aside>
+
+  <section class="cadre-carte"><div id="carte" aria-label="Carte des prix des carburants"></div></section>
+
+  <aside class="colonne droite" aria-label="Classements">
+    <details class="bloc" open>
+      <summary><span class="num">4</span><span class="t">Classement des départements</span></summary>
+      <div class="corps">
+        <div class="sous" id="sousFiche"></div>
+        <h3>Les moins chers</h3>
+        <table class="classement" id="top"></table>
+        <h3>Les plus chers</h3>
+        <table class="classement" id="flop"></table>
+        <div class="note">Départements comptant au moins 20 stations qui proposent ce carburant.
+          Cliquez sur une ligne pour centrer la carte.</div>
+      </div>
+    </details>
+    <details class="bloc" open>
+      <summary><span class="num">5</span><span class="t">Par famille de stations</span></summary>
+      <div class="corps">
+        <table class="classement" id="parType" style="margin-top:8px"></table>
+        <div class="note">Prix moyen du litre sur toute la France.</div>
+      </div>
+    </details>
+  </aside>
+</main>
+
+<footer class="pied">
+  <span><b>Sources</b> · Prix&nbsp;: flux officiel prix-carburants.gouv.fr (ministère de l'Économie, licence ouverte), relevé du <span id="date2"></span></span>
+  <span>Contours&nbsp;: france-geojson</span><span>Fond de carte&nbsp;: © OpenStreetMap, © CARTO</span>
+</footer>
+
+<script>
+const STATIONS = __STATIONS__;   // [lat, lon, famille, enseigne, ville, adresse, dép., prix×6]
+const DEPTS = __DEPTS__;
+const CARBURANTS = __CARBURANTS__;
+const TYPES = __TYPES__;
+const DATE = "__DATE__";
+// Divergente validée : sarcelle (moins cher) → gris (médiane) → brique (plus cher)
+const COULEURS = ["#0B6E69","#2A9D8F","#7CC6BB","#B3B8BF","#EEA05A","#D9663A","#A8341C"];
+const NOMS_DEP = Object.fromEntries(DEPTS.features.map(f => [f.properties.code, f.properties.nom]));
+
+const etat = { carburant: 0, vue: "stations", types: new Set([0, 1, 2, 3]) };
+const fr = Ash.fr, eur = x => fr(x, 3) + " €";
+const moyenne = a => a.reduce((s, x) => s + x, 0) / a.length;
+const jour = new Date(DATE).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er ");
+document.getElementById("date").textContent = document.getElementById("date2").textContent = jour;
+document.getElementById("nStations").textContent = STATIONS.length.toLocaleString("fr-FR");
+
+const carte = Ash.carte("carte", DEPTS, "Prix : prix-carburants.gouv.fr");
+const rendu = L.canvas({ padding: 0.4, tolerance: 3 });
+const calqueStations = L.layerGroup().addTo(carte);
+let calqueDepts = null, seuils = [], moyDep = {};
+
+const classe = p => { let k = 0; while (k < seuils.length && p > seuils[k]) k++; return k; };
+const col = () => 7 + etat.carburant;
+const rayon = () => { const z = carte.getZoom(); return z >= 11 ? 7 : z >= 9 ? 5 : z >= 7.5 ? 3.8 : 2.9; };
+
+const PETITS = new Set(["de", "du", "des", "la", "le", "les", "d", "l", "et", "à", "au", "aux", "en", "sur"]);
+const propre = t => t.toLowerCase().replace(/[\p{L}]+/gu, (m, i) => i && PETITS.has(m) ? m : m[0].toUpperCase() + m.slice(1));
+
+function ecartDep(s) {
+  const m = moyDep[s[6]];
+  if (!m) return "";
+  const e = 100 * (s[col()] - m[0]), cls = e < -0.5 ? "moins" : e > 0.5 ? "plus" : "neutre";
+  return `<span class="etiquette ${cls}">${e > 0 ? "+" : e < 0 ? "−" : ""}${fr(Math.abs(e))} c€</span>`;
+}
+
+function bulleStation(s) {
+  return `<b>${s[3]}</b> <span class="doux">· ${s[4]}</span><br>
+    <span class="gros">${eur(s[col()])}</span> <span class="doux">${CARBURANTS[etat.carburant]}, le litre</span>`;
+}
+
+function fenetreStation(s) {
+  const lignes = CARBURANTS.map((n, i) => s[7 + i] == null ? "" :
+    `<tr class="${i === etat.carburant ? "choisi" : ""}"><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;background:${i === etat.carburant ? COULEURS[classe(s[7 + i])] : "#E3E8EF"}"></span>${n}</td><td class="r">${eur(s[7 + i])}</td></tr>`).join("");
+  return `<div class="fenetre-tete"><div class="titre">${s[3]}</div>
+      <div class="doux">${propre(s[5])}, ${s[4]} (${s[6]}) · ${TYPES[s[2]]}</div></div>
+    <div class="fenetre-corps"><table><tr class="entete"><td>Carburant</td><td class="r">Prix du litre</td></tr>${lignes}</table>
+      <div class="pied-fenetre">${CARBURANTS[etat.carburant]}&nbsp;: ${ecartDep(s)} par rapport à la moyenne
+      ${NOMS_DEP[s[6]] ? "du département " + NOMS_DEP[s[6]] : "du département"}.</div></div>`;
+}
+
+const optFenetre = () => ({ autoPanPadding: [20, 20], maxWidth: 320 });
+
+function dessiner() {
+  const c = col();
+  const visibles = STATIONS.filter(s => s[c] != null && etat.types.has(s[2]));
+  const tous = STATIONS.filter(s => s[c] != null).map(s => s[c]).sort((a, b) => a - b);
+
+  // Moyennes par département
+  const parDep = {};
+  visibles.forEach(s => (parDep[s[6]] = parDep[s[6]] || []).push(s[c]));
+  const moy = Object.entries(parDep).map(([d, v]) => [d, moyenne(v), v.length]);
+  moyDep = Object.fromEntries(moy.map(([d, m, n]) => [d, [m, n]]));
+  const classes = moy.filter(x => x[2] >= 20).sort((a, b) => a[1] - b[1]);
+  // Classes de même effectif : sur les stations, ou sur les moyennes départementales en vue « départements »
+  const ref = etat.vue === "stations" ? tous : moy.map(x => x[1]).sort((a, b) => a - b);
+  seuils = [1, 2, 3, 4, 5, 6].map(k => ref[Math.floor(k * ref.length / 7)]);
+
+  // Légende et chiffres clés
+  Ash.legende(document.getElementById("legende"), {
+    couleurs: COULEURS, unite: etat.vue === "stations" ? `${CARBURANTS[etat.carburant]}, prix du litre en euros` : `${CARBURANTS[etat.carburant]}, prix moyen du litre par département, en euros`,
+    graduations: seuils.map(x => fr(x, 2)),
+    poles: ["◀ moins cher", "plus cher ▶"], aucune: etat.vue === "departements" ? "aucune station affichée" : null });
+  document.getElementById("noteLegende").textContent = etat.vue === "stations"
+    ? "Sept classes de même effectif, calculées sur toutes les stations de France : chaque couleur regroupe un septième des prix. Le gris correspond aux prix proches de la médiane."
+    : "Sept classes de même effectif sur les moyennes départementales : chaque couleur regroupe un septième des départements.";
+  const v = visibles.map(s => s[c]);
+  document.getElementById("moyNat").innerHTML = v.length ? `${fr(moyenne(v), 3)}<small>€</small>` : "–";
+  document.getElementById("resumeReglages").textContent = `${CARBURANTS[etat.carburant]} · ${etat.vue === "stations" ? "stations" : "départements"}`;
+  document.getElementById("libCarb").textContent = `${CARBURANTS[etat.carburant]}, ${v.length.toLocaleString("fr-FR")} stations`;
+  document.getElementById("ecartPlein").innerHTML = classes.length > 1
+    ? `${fr(50 * (classes[classes.length - 1][1] - classes[0][1]), 2)}<small>€</small>` : "–";
+
+  // Stations : les plus chères dessinées d'abord, les moins chères au-dessus
+  calqueStations.clearLayers();
+  if (etat.vue === "stations") {
+    const r = rayon();
+    visibles.sort((a, b) => b[c] - a[c]).forEach(s => {
+      const m = L.circleMarker([s[0], s[1]], { renderer: rendu, radius: r, weight: 0.8, color: "#FFFFFF",
+        fillColor: COULEURS[classe(s[c])], fillOpacity: 0.95 });
+      m.bindTooltip(() => bulleStation(s), { className: "bulle", direction: "top", offset: [0, -6], opacity: 1 })
+       .bindPopup(() => fenetreStation(s), optFenetre())
+       .on("mouseover", () => m.setStyle({ radius: r + 3, weight: 2, color: "#0B1426" }))
+       .on("mouseout", () => m.setStyle({ radius: r, weight: 0.8, color: "#FFFFFF" }))
+       .addTo(calqueStations);
+    });
+  }
+
+  // Départements : aplats en vue « départements », simples contours sinon
+  if (calqueDepts) carte.removeLayer(calqueDepts);
+  const styleDep = f => { const m = moyDep[f.properties.code];
+    return etat.vue === "departements"
+      ? { color: "#FFFFFF", weight: 1, fillOpacity: m ? 0.92 : 1, fillColor: m ? COULEURS[classe(m[0])] : "#C9CED6" }
+      : { color: "#8F9AAB", weight: 0.7, fill: false, interactive: false }; };
+  calqueDepts = L.geoJSON(DEPTS, { style: styleDep, renderer: rendu,
+    onEachFeature: (f, couche) => { if (etat.vue !== "departements") return;
+      const m = moyDep[f.properties.code], rg = classes.findIndex(x => x[0] === f.properties.code);
+      couche.bindTooltip(`<b>${f.properties.nom}</b> <span class="doux">(${f.properties.code})</span><br>` +
+        (m ? `<span class="gros">${eur(m[0])}</span> <span class="doux">${CARBURANTS[etat.carburant]}, moyenne de ${m[1]} stations</span>` +
+             (rg >= 0 ? `<br><span class="doux">${rg + 1}<sup>${rg ? "e" : "er"}</sup> moins cher sur ${classes.length}</span>` : "")
+           : `<span class="doux">aucune station affichée pour ce carburant</span>`),
+        { className: "bulle", sticky: true, opacity: 1, direction: "top", offset: [0, -10] });
+      couche.on("mouseover", () => { couche.setStyle({ weight: 2.5, color: "#0B1426" }); couche.bringToFront(); })
+            .on("mouseout", () => calqueDepts.resetStyle(couche))
+            .on("click", () => allerDep(f.properties.code));
+    } }).addTo(carte);
+  if (etat.vue === "stations") calqueDepts.bringToBack();
+
+  // Fiche de classement
+  document.getElementById("sousFiche").textContent = `${CARBURANTS[etat.carburant]}, prix moyen du litre`;
+  const lo = classes.length ? classes[0][1] : 0, hi = classes.length ? classes[classes.length - 1][1] : 1;
+  const jauge = m => `<td class="jauge"><div class="jauge-fond"><span style="width:${8 + 92 * Math.min(1, Math.max(0, (m - lo) / (hi - lo || 1)))}%;background:${COULEURS[classe(m)]}"></span></div></td>`;
+  const ligne = ([d, m], rang) => `<tr class="cliquable" data-dep="${d}"><td class="rang">${rang}</td>
+    <td>${NOMS_DEP[d] || d}<span class="code">${d}</span></td>${jauge(m)}<td class="v">${eur(m)}</td></tr>`;
+  document.getElementById("top").innerHTML = classes.slice(0, 5).map((x, i) => ligne(x, i + 1)).join("");
+  document.getElementById("flop").innerHTML = classes.slice(-5).reverse().map((x, i) => ligne(x, classes.length - i)).join("");
+  const parType = TYPES.map((t, i) => [t, STATIONS.filter(s => s[2] === i && s[c] != null).map(s => s[c])])
+    .filter(([, a]) => a.length).map(([t, a]) => [t, moyenne(a)]).sort((a, b) => a[1] - b[1]);
+  document.getElementById("parType").innerHTML = parType.map(([t, m]) =>
+    `<tr><td>${t}</td>${jauge(m)}<td class="v">${eur(m)}</td></tr>`).join("");
+  document.querySelectorAll(".classement tr.cliquable").forEach(tr => tr.onclick = () => allerDep(tr.dataset.dep));
+}
+
+function allerDep(code) {
+  const f = DEPTS.features.find(x => x.properties.code === code);
+  if (f) Ash.aller(carte, L.geoJSON(f).getBounds());
+}
+
+// Contrôles
+document.getElementById("choixCarburant").innerHTML = CARBURANTS.map((n, i) =>
+  `<button data-v="${i}" class="${i === 0 ? "actif" : ""}">${n}</button>`).join("");
+Ash.choix("choixCarburant", v => { etat.carburant = +v; dessiner(); });
+Ash.choix("choixVue", v => { etat.vue = v; dessiner(); });
+document.getElementById("choixTypes").innerHTML = TYPES.map((t, i) =>
+  `<label><input type="checkbox" data-i="${i}" checked>${t}
+   <span class="n">${STATIONS.filter(s => s[2] === i).length.toLocaleString("fr-FR")}</span></label>`).join("");
+document.querySelectorAll("#choixTypes input").forEach(x => x.onchange = () => {
+  x.checked ? etat.types.add(+x.dataset.i) : etat.types.delete(+x.dataset.i); dessiner(); });
+
+// Recherche : villes (centre de leurs stations) et départements
+const villes = {};
+STATIONS.forEach(s => { const k = s[4] + "|" + s[6]; (villes[k] = villes[k] || []).push(s); });
+Ash.recherche(document.getElementById("champ"), document.getElementById("suggestions"),
+  [...DEPTS.features.map(f => ({ nom: f.properties.nom, detail: "département " + f.properties.code, dep: f.properties.code })),
+   ...Object.values(villes).map(l => ({ nom: l[0][4], detail: `${l[0][6]} · ${l.length} station${l.length > 1 ? "s" : ""}`, l }))],
+  e => e.dep ? allerDep(e.dep)
+    : carte.flyTo([moyenne(e.l.map(s => s[0])), moyenne(e.l.map(s => s[1]))], 12, { duration: 0.8 }));
+
+let zoomPrec = carte.getZoom();
+carte.on("zoomend", () => { const z = carte.getZoom();
+  if ([7.5, 9, 11].some(t => (z >= t) !== (zoomPrec >= t))) dessiner(); zoomPrec = z; });
+dessiner();
+</script>
+</body>
+</html>
