@@ -1,7 +1,7 @@
 # Où le carburant est-il le moins cher en France ?
 
 **Carte interactive des prix à la pompe dans 9 261 stations-service, et ce qui explique les écarts entre départements.**
-Data science descriptive · données ouvertes · cartographie web · Python, pandas, GeoPandas, Leaflet
+Science des données descriptive · données ouvertes · cartographie web · Python, pandas, GeoPandas, Leaflet
 
 [![Aperçu de la carte interactive](docs/apercu_carte.png)](https://ashraf-parasha.github.io/prix-carburants/carte_prix_carburants.html)
 
@@ -86,4 +86,4 @@ La carte s'ouvre aussi en local : télécharger `carte_prix_carburants.html` et 
 
 ---
 
-Bilal Ashraf · Master Ingénierie Mathématique, Université Côte d'Azur
+Bilal Ashraf · Master en Ingénierie Mathématique, Université Côte d'Azur
