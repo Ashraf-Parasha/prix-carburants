@@ -5,7 +5,7 @@ Data science descriptive · données ouvertes · cartographie web · Python, pan
 
 [![Aperçu de la carte interactive](docs/apercu_carte.png)](https://ashraf-parasha.github.io/prix-carburants/carte_prix_carburants.html)
 
-🗺️ [Ouvrir la carte interactive](https://ashraf-parasha.github.io/prix-carburants/carte_prix_carburants.html) · 📄 [Rapport PDF (7 pages)](rapport/rapport.pdf)
+🗺️ [Ouvrir la carte interactive](https://ashraf-parasha.github.io/prix-carburants/carte_prix_carburants.html) · 📄 [Rapport PDF (7 pages)](rapport/rapport.pdf) · 🇬🇧 [Version anglaise de ce projet](https://github.com/Ashraf-Parasha/fuel-prices-france)
 
 ## Problématique
 
