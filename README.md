@@ -29,7 +29,7 @@ Relevé officiel du **1er décembre 2026**, 9 261 stations de France métropolit
 - **Coordonnées, adresses et enseignes** : miroir public [Lingelo/fuel-radar](https://github.com/Lingelo/fuel-radar),
   joint par l'identifiant officiel de la station.
 - **Contours des départements** : [gregoiredavid/france-geojson](https://github.com/gregoiredavid/france-geojson).
-- **Leaflet 1.9.4** (BSD-2, `vendor/`), fond de carte © OpenStreetMap © CARTO, police Inter (SIL OFL 1.1, `charte/`).
+- **Leaflet 1.9.4** (BSD-2, `vendor/`), fond de carte © Esri, © OpenStreetMap, police Inter (SIL OFL 1.1, `charte/`).
 
 ## Méthode
 
