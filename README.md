@@ -50,6 +50,8 @@ Relevé officiel du **1er décembre 2026**, 9 261 stations de France métropolit
 | Écart sur un plein de 50 L | **11,72 €** | 6,06 € |
 | Grande surface / autoroute | 2,011 € / 2,194 € | 1,893 € / 2,050 € |
 
+Le relevé couvre 9 261 stations, dont 9 148 indiquent un prix pour le gazole. Les écarts pour 50 L sont calculés avant d’arrondir les moyennes départementales affichées à trois décimales.
+
 ![Prix moyen du gazole par département](figures/carte_departements.png)
 
 ## Limites
