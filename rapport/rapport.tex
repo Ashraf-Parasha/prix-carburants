@@ -26,11 +26,7 @@ et change d'une station à l'autre. Chacun a l'intuition qu'il paie plus cher su
 ville qu'au supermarché de sa commune, et que certaines régions sont mieux loties que d'autres.
 Mais de combien, exactement ? Et l'écart tient-il au lieu, ou au type de station ?
 
-Depuis 2007, chaque station-service française a l'obligation de déclarer ses prix à l'État, qui
-les publie en données ouvertes, gratuitement et sans inscription. On dispose donc, pour un jour
-donné, du prix affiché par presque toutes les stations du pays, avec leurs coordonnées. C'est une
-occasion rare de répondre à une question de la vie courante avec des données exhaustives plutôt
-qu'avec un échantillon.
+En France, les stations distribuant au moins 500~m$^3$ de carburants par an doivent déclarer leurs prix. Le ministère de l’Économie publie ces données en accès libre. L’étude porte sur les stations que l’on peut relier à la base géographique utilisée (voir la \href{https://www.prix-carburants.gouv.fr/rubrique/faq/}{FAQ du ministère}).
 
 \begin{cle}
 \textbf{Question.} Où le carburant est-il le moins cher en France, en moyenne ? On compare les
@@ -46,7 +42,7 @@ interactive. Une moyenne bien calculée et bien présentée répond déjà à la
 \section{Définitions des termes}
 
 \begin{defi}{Station-service et flux des prix}
-Un point de vente de carburant, identifié par un numéro officiel à huit chiffres. Le \emph{flux}
+Un point de vente de carburant, identifié par un identifiant officiel. Le \emph{flux}
 est le fichier publié par le ministère de l'Économie (site prix-carburants.gouv.fr, repris sur
 data.gouv.fr) : pour chaque station, son adresse, sa latitude, sa longitude et le dernier prix
 déclaré pour chacun des carburants qu'elle vend. Une version \emph{quotidienne} en fige l'état
@@ -91,7 +87,7 @@ carte interactive.
 \begin{figure}[h]
 \centering
 \begin{tikzpicture}[node distance=0.55cm, >=Stealth, every node/.append style={minimum height=1.45cm}]
-  \node[boite, text width=2.55cm] (a) {Flux quotidien\\officiel des prix\\{\footnotesize 9\,736 stations}};
+  \node[boite, text width=2.55cm] (a) {Flux quotidien\\officiel des prix\\{\footnotesize 9\,633 stations}};
   \node[boite, text width=2.55cm, right=of a] (b) {Jointure avec\\les coordonnées\\et l'enseigne};
   \node[boite, text width=2.55cm, right=of b] (c) {Nettoyage et\\classement en\\4 familles};
   \node[boite, text width=2.55cm, right=of c] (d) {Moyennes par\\département,\\région, famille};
@@ -109,12 +105,7 @@ carte interactive.
 \label{fig:chaine}
 \end{figure}
 
-\textbf{Données.} On utilise l'instantané quotidien du 1\textsuperscript{er} décembre 2026 : un
-seul jour, pour comparer toutes les stations au même moment. Le serveur officiel n'étant pas
-joignable depuis l'environnement de calcul, on passe par deux miroirs publics qui republient le
-même flux sur GitHub : l'un fournit les prix des 30 derniers jours, l'autre les coordonnées, l'adresse
-et l'enseigne de chaque station. Les deux partagent l'identifiant officiel, ce qui rend la jointure
-exacte. Après jointure, \textbf{9\,261 stations} de métropole ont au moins un prix du jour.
+\textbf{Données.} Le \href{https://donnees.roulez-eco.fr/opendata/jour/20261201}{fichier officiel du 1\textsuperscript{er} décembre 2026} contient 9\,633 stations avec au moins un prix. Les deux miroirs publics fournissent les relevés et les informations sur les stations. La jointure sur l’identifiant conserve \textbf{9\,261 stations}. Les 31\,934 prix retenus après nettoyage concordent avec le fichier officiel.
 
 \textbf{Nettoyage.} Quelques prix sont manifestement des erreurs de saisie (un SP95 à $1{,}169$~€,
 un E85 à $2{,}25$~€). On écarte les prix hors d'une plage plausible : de $1{,}5$ à $3$~€ pour le gazole
@@ -342,11 +333,7 @@ celle-ci en soit la seule cause.
 
 \subsection{Un instantané dans un mois de baisse}
 
-Le classement est une photographie d'un jour. La figure~\ref{fig:historique} replace ce jour dans les
-30 précédents : en novembre 2026, le prix moyen national a baissé de 21 centimes pour le gazole
-(de $2{,}26$ à $2{,}05$~€) et de 18 centimes pour l'E10. La baisse nationale d'un mois est du même
-ordre que l'écart entre les départements extrêmes : le \emph{moment} du plein compte autant que le
-\emph{lieu}.
+La figure~\ref{fig:historique} couvre 29 relevés quotidiens du 3 novembre au 1\textsuperscript{er} décembre 2026 inclus. La moyenne nationale baisse de 21 centimes pour le gazole et de 18 centimes pour l’E10. La variation du gazole en quatre semaines est proche de l’écart entre les départements extrêmes.
 
 \begin{figure}[h]
 \centering
@@ -361,7 +348,7 @@ ordre que l'écart entre les départements extrêmes : le \emph{moment} du plein
 \legend{Gazole, E10}
 \end{axis}
 \end{tikzpicture}
-\caption{Prix moyen national quotidien sur les 30 jours précédant le relevé.}
+\caption{Prix moyen national quotidien du 3 novembre au 1er décembre 2026.}
 \label{fig:historique}
 \end{figure}
 
@@ -396,9 +383,7 @@ morts, qu'il faut garder en tête.
     quelques aires de voies express ont pu y être rangées, quelques stations d'autoroute mal
     adressées ont pu y échapper.
   \item \textbf{Couverture.} Les départements d'outre-mer, dont les prix sont réglementés, ne figurent
-    pas dans les données utilisées. 372 stations ayant un prix le 1\textsuperscript{er} décembre n'ont pas
-    pu être géolocalisées (stations récentes absentes du miroir des coordonnées) et sont écartées,
-    soit 4\,\% du parc.
+    pas dans les données utilisées. La jointure exclut 372 stations. En incluant ces stations via le code postal officiel, l’écart Paris--Finistère pour 50 litres de gazole passe de 11,72~€ à 11,53~€.
   \item \textbf{Description n'est pas explication.} La corrélation de $-0{,}80$ entre part de grandes
     surfaces et prix décrit une tendance ; elle n'isole ni le rôle de la concurrence, ni celui des coûts
     de transport, des loyers ou de la fiscalité locale. C'est le travail d'un modèle, volontairement

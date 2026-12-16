@@ -25,11 +25,13 @@ Relevé officiel du **1er décembre 2026**, 9 261 stations de France métropolit
 
 - **Prix** : flux quotidien officiel de prix-carburants.gouv.fr (ministère de l'Économie, licence ouverte),
   récupéré via le miroir public [jlicois/plein-moins-cher-data](https://github.com/jlicois/plein-moins-cher-data),
-  qui republie 30 jours de ce flux.
+  qui fournit les 29 relevés du 3 novembre au 1er décembre 2026.
 - **Coordonnées, adresses et enseignes** : miroir public [Lingelo/fuel-radar](https://github.com/Lingelo/fuel-radar),
   joint par l'identifiant officiel de la station.
 - **Contours des départements** : [gregoiredavid/france-geojson](https://github.com/gregoiredavid/france-geojson).
 - **Leaflet 1.9.4** (BSD-2, `vendor/`), fond de carte © Esri, © OpenStreetMap, police Inter (SIL OFL 1.1, `charte/`).
+
+Le [fichier officiel du 1er décembre](https://donnees.roulez-eco.fr/opendata/jour/20261201) donne 9 633 stations avec un prix. Les 31 934 prix retenus après jointure et nettoyage concordent avec ce fichier. En utilisant les codes postaux pour inclure les 372 stations écartées, on obtient 11,53 € d’écart sur 50 litres de gazole entre Paris et le Finistère, contre 11,72 € dans la sélection cartographiée.
 
 ## Méthode
 
@@ -60,7 +62,7 @@ Le relevé couvre 9 261 stations, dont 9 148 indiquent un prix pour le gazole. L
 - Moyennes non pondérées par les volumes vendus (non publiés) : prix affiché, pas prix payé.
 - Un seul jour, dans un mois où le gazole a baissé de 21 c€/L.
 - Familles reconstruites : enseigne absente pour 667 stations, autoroute repérée par l'adresse.
-- Outre-mer absent ; 372 stations sans coordonnées (4 % du parc).
+- Outre-mer absent ; 372 stations sans correspondance dans le fichier géographique (4 % du parc).
 
 ## Reproduire
 

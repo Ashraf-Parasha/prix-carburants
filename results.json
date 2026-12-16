@@ -1,4 +1,6 @@
 {
+ "jours_observes": 29,
+ "date_debut": "2026-11-03",
  "date_releve": "2026-12-01",
  "stations": 9261,
  "stations_par_type": {
@@ -158,7 +160,7 @@
    "75",
    2.9
   ],
-  "evolution_30j": -0.2104
+  "evolution_periode": -0.2104
  },
  "E10": {
   "dep_moins_cher": [
@@ -253,7 +255,7 @@
    "83",
    2.59
   ],
-  "evolution_30j": -0.183
+  "evolution_periode": -0.183
  },
  "correlation_gms_gazole": -0.796
 }

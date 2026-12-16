@@ -94,7 +94,10 @@ def main():
         df[f"ecart_{c}"] = df[c] - df.groupby("dep")[c].transform("mean")
     ecart_type = df.groupby("type")[[f"ecart_{c}" for c in PRINCIPAUX]].mean().round(4)
 
-    res = dict(date_releve=str(hist.date.max().date()), stations=n,
+    hist = hist.sort_values("date")
+    assert hist.date.is_unique and not hist.empty
+    res = dict(jours_observes=len(hist), date_debut=str(hist.date.min().date()),
+               date_releve=str(hist.date.max().date()), stations=n,
                stations_par_type=df.type.value_counts().to_dict(), national=nat,
                ecart_type_meme_departement=ecart_type.to_dict())
     for c in PRINCIPAUX:
@@ -112,7 +115,7 @@ def main():
             types=typ[f"{c}_mean"].to_dict(),
             station_min=df.loc[df[c].idxmin(), ["enseigne", "ville", "dep", c]].tolist(),
             station_max=df.loc[df[c].idxmax(), ["enseigne", "ville", "dep", c]].tolist(),
-            evolution_30j=round(hist[c].iloc[-1] - hist[c].iloc[0], 4),
+            evolution_periode=round(hist[c].iloc[-1] - hist[c].iloc[0], 4),
         )
 
     # Fichiers .dat pour pgfplots

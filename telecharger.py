@@ -3,7 +3,7 @@
 Source officielle : flux quotidien des prix des carburants (prix-carburants.gouv.fr,
 publié sur data.gouv.fr). L'environnement de travail n'accède pas directement à
 data.gouv.fr ; on passe donc par deux miroirs publics sur GitHub qui republient ce flux :
-  - prix : jlicois/plein-moins-cher-data, 30 jours de relevés quotidiens par station ;
+  - prix : jlicois/plein-moins-cher-data, relevés quotidiens par station ;
   - stations : Lingelo/fuel-radar, coordonnées, adresse et enseigne de chaque station.
 Les deux partagent l'identifiant officiel de la station, ce qui permet la jointure.
 """
@@ -43,7 +43,7 @@ def main():
     jour = max(r[-1][0] for s in prix.values() for r in s.values())  # dernier relevé publié
     print("Dernier relevé :", dt.datetime.fromtimestamp(jour, dt.timezone.utc).date())
 
-    # Série nationale sur 30 jours (moyenne simple des stations, par carburant et par jour)
+    # Série nationale sur la période disponible (moyenne simple des stations, par carburant et par jour)
     serie = [(t, c, p) for s in prix.values() for c, r in s.items() for t, p in r]
     serie = pd.DataFrame(serie, columns=["t", "carburant", "prix"])
     serie = serie[serie.carburant.isin(CARBURANTS) & serie.prix.between(0.3, 4)]
